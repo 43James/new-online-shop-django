@@ -25,10 +25,17 @@
 
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-4 border-bottom">
     <h1 class="h2 text-primary fw-bold"><i class="bi bi-list-columns-reverse me-2"></i> รายการรออนุมัติการยืม/คืน</h1>
-    <button type="button" class="btn btn-gradient-info px-3 py-2" data-bs-toggle="modal" data-bs-target="#howToUseModal">
-        <i class="bi bi-question-circle me-1"></i> วิธีใช้งานสำหรับเจ้าหน้าที่
-    </button>
+    <div class="d-flex gap-2 flex-wrap">
+        {% if returned_pending_count > 0 %}
+        <button type="button" class="btn btn-gradient-success px-3 py-2" data-bs-toggle="modal" data-bs-target="#approveAllReturnsModal">
+            <i class="bi bi-check2-all me-1"></i> อนุมัติการคืนทั้งหมด ({{ returned_pending_count }})
+        </button>
+        {% endif %}
+        <button type="button" class="btn btn-gradient-info px-3 py-2" data-bs-toggle="modal" data-bs-target="#howToUseModal">
+            <i class="bi bi-question-circle me-1"></i> วิธีใช้งานสำหรับเจ้าหน้าที่
+        </button>
     </div>
+</div>
 
 <form method="get" class="search-minimal row g-3 mb-4 align-items-center">
     
@@ -238,6 +245,42 @@
                 <div class="modal-footer border-top-0">
                     <button type="button" class="btn btn-gradient-secondary px-4 py-2" data-bs-dismiss="modal">ยกเลิก</button>
                     <button type="submit" class="btn btn-gradient-primary px-4 py-2"  onclick="this.disabled=true; this.innerHTML='<span class=\'spinner-border spinner-border-sm\'></span> กำลังยืนยัน'; this.form.submit();">ยืนยันการคืน</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="approveAllReturnsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form method="post" action="{% url 'assets:approve_all_returns' %}">
+            {% csrf_token %}
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header text-white" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-check2-all me-2"></i> ยืนยันอนุมัติการคืนทั้งหมด</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-danger fw-bold">คุณต้องการอนุมัติการคืนครุภัณฑ์ทั้งหมดจำนวน {{ returned_pending_count }} รายการใช่หรือไม่?</p>
+                    <div class="mb-3">
+                        <label class="form-label">เจ้าหน้าที่รับคืน:</label>
+                        <input type="text" class="form-control text-primary" value="{{ request.user.get_full_name }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="statusReturnAll" class="form-label">สถานะการคืนครุภัณฑ์ (หลังตรวจสอบ):</label>
+                        <select name="status_return" id="statusReturnAll" class="form-select border-success">
+                            <option value="not_damaged" selected>ไม่มีรายการชำรุด (ส่งคืนเข้าคลัง)</option>
+                            <option value="damaged">ชำรุด (ส่งเข้าสถานะซ่อม/จำหน่าย)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="receiverNoteAll" class="form-label">หมายเหตุเจ้าหน้าที่ (ถ้ามี):</label>
+                        <textarea name="receiver_note" id="receiverNoteAll" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-gradient-secondary px-4 py-2" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="submit" class="btn btn-gradient-success px-4 py-2" onclick="this.disabled=true; this.innerHTML='<span class=\'spinner-border spinner-border-sm\'></span> กำลังยืนยัน'; this.form.submit();">ยืนยันอนุมัติทั้งหมด</button>
                 </div>
             </div>
         </form>

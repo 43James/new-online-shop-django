@@ -2320,6 +2320,7 @@ def loan_approval_list(request):
         "get_params": request.GET.copy(),  # เก็บ GET params สำหรับ pagination
         "query": query,
         "loan_pending_count": count_pending_asset_loans(), 
+        "returned_pending_count": OrderAssetLoan.objects.filter(status="returned_pending").count(),
         "show_rejected": show_rejected is not None, # ส่งค่า Boolean ไปยัง Template
 
     }
@@ -2580,6 +2581,42 @@ def loan_approval_user(request, pk):
 # ------------------------------
 # ฟังก์อนุมัติการคืน สำหรับเจ้าหน้าที่
 # ------------------------------
+def _process_loan_return(loan, user, status_return="not_damaged", receiver_note=""):
+    """อัปเดตสถานะคำร้องเป็นคืนแล้ว พร้อมคืนสถานะครุภัณฑ์หรือสร้างคำร้องอัตโนมัติจากการจองถัดไป"""
+    receiver_position = ""
+    try:
+        receiver_position = user.profile.position
+    except Exception:
+        pass
+
+    loan.status = "returned"
+    loan.status_return = status_return or "not_damaged"
+    loan.received_by = user.get_full_name()
+    loan.receiver_position = receiver_position
+    loan.confirm_received = True
+    loan.receiver_note = receiver_note
+    loan.date_received = timezone.now()
+    loan.save()
+
+    for issuing in loan.items.all():
+        asset = issuing.asset
+        next_reservation = AssetReservation.objects.filter(asset=asset).order_by('reserved_date').first()
+        if next_reservation:
+            auto_loan_order = OrderAssetLoan.objects.create(
+                user=next_reservation.user,
+                date_of_use=next_reservation.reserved_date,
+                date_due=next_reservation.returning_date,
+                status="pending",
+                note=f"การยืมอัตโนมัติจากการจอง: {next_reservation.notes}"
+            )
+            IssuingAssetLoan.objects.create(order_asset=auto_loan_order, asset=asset)
+            notify_admin_on_auto_loan(auto_loan_order)
+            next_reservation.delete()
+        else:
+            asset.status_assetloan = False
+            asset.save()
+
+
 @login_required
 def approve_return(request, loan_id):
     loan = get_object_or_404(OrderAssetLoan, pk=loan_id)
@@ -2591,53 +2628,33 @@ def approve_return(request, loan_id):
     if request.method == "POST":
         status_return = request.POST.get("status_return")
         receiver_note = request.POST.get("receiver_note")
-
-        # --- ส่วนที่แก้ไข ---
-        receiver_position = "" # กำหนดค่าเริ่มต้นเป็นค่าว่าง
-        try:
-            # ลองเข้าถึง profile และดึงค่า position
-            receiver_position = request.user.profile.position
-        except Profile.DoesNotExist:
-            # ถ้าไม่มี profile ก็จะใช้ค่าว่างที่กำหนดไว้
-            pass
-
-        # อัพเดทข้อมูลการคืน
-        loan.status = "returned"
-        loan.status_return = status_return or "not_damaged"
-        loan.received_by = request.user.get_full_name()
-        # loan.receiver_position = getattr(request.user, "position", "")
-        loan.receiver_position = receiver_position # ใช้ตัวแปรที่ดึงค่ามา
-        loan.confirm_received = True
-        loan.receiver_note = receiver_note
-        loan.date_received = timezone.now()
-        loan.save()
-
-        # คืนสถานะครุภัณฑ์
-        for issuing in loan.items.all():
-            asset = issuing.asset
-            next_reservation = AssetReservation.objects.filter(asset=asset).order_by('reserved_date').first()
-            if next_reservation:
-                # สร้างออเดอร์อัตโนมัติ
-                auto_loan_order = OrderAssetLoan.objects.create(
-                    user=next_reservation.user,
-                    date_of_use=next_reservation.reserved_date,
-                    date_due=next_reservation.returning_date,
-                    status="pending",
-                    note=f"การยืมอัตโนมัติจากการจอง: {next_reservation.notes}"
-                )
-                IssuingAssetLoan.objects.create(order_asset=auto_loan_order, asset=asset)
-
-                # ✅ แจ้งเตือนเจ้าหน้าที่เมื่อมีการสร้างออเดอร์อัตโนมัติ
-                notify_admin_on_auto_loan(auto_loan_order)
-
-                next_reservation.delete()
-            else:
-                # ไม่มีการจองต่อไป
-                asset.status_assetloan = False
-                asset.save()
+        _process_loan_return(loan, request.user, status_return=status_return, receiver_note=receiver_note)
 
         messages.success(request, f"อนุมัติการคืน Order #{loan.id} เรียบร้อยแล้ว")
         return redirect("assets:loan_approval_list")
+    return redirect("assets:loan_approval_list")
+
+
+@login_required
+def approve_all_returns(request):
+    """อนุมัติการคืนครุภัณฑ์ทั้งหมดที่มีสถานะรออนุมัติคืน"""
+    if request.method != "POST":
+        return redirect("assets:loan_approval_list")
+
+    status_return = request.POST.get("status_return", "not_damaged")
+    receiver_note = request.POST.get("receiver_note", "")
+
+    pending_returns = OrderAssetLoan.objects.filter(status="returned_pending").prefetch_related("items__asset")
+    approved_count = 0
+    for loan in pending_returns:
+        _process_loan_return(loan, request.user, status_return=status_return, receiver_note=receiver_note)
+        approved_count += 1
+
+    if approved_count > 0:
+        messages.success(request, f"อนุมัติการคืนทั้งหมด {approved_count} รายการเรียบร้อยแล้ว")
+    else:
+        messages.info(request, "ไม่มีรายการที่รออนุมัติการคืน")
+
     return redirect("assets:loan_approval_list")
 
 
