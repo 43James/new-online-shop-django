@@ -287,24 +287,44 @@
                                 </form>
 
                                 {% elif '/receive_list/' in request.path %}
-                                <form action="{% url 'dashboard:receive_list' %}" class="d-flex flex-wrap gap-2 justify-content-end w-100">
+                                <form id="receiveSearchForm" action="{% url 'dashboard:receive_list' %}" class="d-flex flex-wrap gap-2 justify-content-end w-100">
                                     <div class="input-group shadow-sm" style="max-width: 250px; border-radius: 20px; overflow: hidden;">
                                         <span class="input-group-text bg-white border-0 text-muted"><i class="bi bi-search"></i></span>
                                         <input name="q" type="search" class="form-control border-0 ps-0 shadow-none" placeholder="ค้นหาใบรับเข้า..." value="{{ request.GET.q }}">
                                         <button type="button" class="btn btn-light bg-white border-0" onclick="this.form.q.value=''; this.form.submit();"><i class="bi bi-x-lg text-muted"></i></button>
                                     </div>
                                     <select name="month" class="form-select shadow-sm border-0" style="width: auto; border-radius: 20px;">
+                                        <option value="" {% if not selected_month %}selected{% endif %}>-- เดือนทั้งหมด --</option>
                                         {% for m in months %}
                                             <option value="{{ m.0 }}" {% if m.0 == selected_month %}selected{% endif %}>{{ m.1 }}</option>
                                         {% endfor %}
                                     </select>
                                     <select name="year" class="form-select shadow-sm border-0" style="width: auto; border-radius: 20px;">
+                                        <option value="" {% if not selected_year %}selected{% endif %}>-- ปีทั้งหมด --</option>
                                         {% for y in years %}
                                             <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
                                         {% endfor %}
                                     </select>
                                     <button type="submit" class="btn btn-primary shadow-sm rounded-pill px-4 fw-bold" style="background: linear-gradient(135deg, #1a73e8 0%, #1e88e5 100%); border: none;"><i class="bi bi-funnel-fill"></i> กรอง</button>
                                 </form>
+                                <script>
+                                    (function() {
+                                        const form = document.getElementById('receiveSearchForm');
+                                        if (!form) return;
+                                        let dateChanged = false;
+                                        const monthSel = form.querySelector('select[name="month"]');
+                                        const yearSel = form.querySelector('select[name="year"]');
+                                        const qInput = form.querySelector('input[name="q"]');
+                                        if (monthSel) monthSel.addEventListener('change', () => { dateChanged = true; });
+                                        if (yearSel) yearSel.addEventListener('change', () => { dateChanged = true; });
+                                        form.addEventListener('submit', function() {
+                                            if (qInput && qInput.value.trim() !== '' && !dateChanged) {
+                                                if (monthSel) monthSel.value = '';
+                                                if (yearSel) yearSel.value = '';
+                                            }
+                                        });
+                                    })();
+                                </script>
 
                                 {% elif '/total_quantity/' in request.path %}
                                 <form action="{% url 'dashboard:total_quantity' %}" class="d-flex justify-content-end w-100">

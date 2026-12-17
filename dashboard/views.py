@@ -2116,43 +2116,69 @@ def export_receive_to_excel(request):
 def receive_list(request):
     now = datetime.now()
 
-    # ใช้เดือนและปีปัจจุบันหากไม่ได้ระบุในพารามิเตอร์ GET
-    month = int(request.GET.get('month', now.month))
-    year_buddhist = int(request.GET.get('year', now.year + 543))
+    month_param = request.GET.get('month')
+    year_param = request.GET.get('year')
 
-    # แปลงปี พ.ศ. เป็น ค.ศ. สำหรับการค้นหาในฐานข้อมูล
-    year_ad = year_buddhist - 543
+    if month_param is None:
+        selected_month = now.month
+    elif month_param == '':
+        selected_month = None
+    else:
+        try:
+            selected_month = int(month_param)
+        except ValueError:
+            selected_month = None
 
-    # ดึงข้อมูลรับเข้าสินค้าที่มีเดือนและปีที่ระบุสำหรับผู้ใช้งานปัจจุบัน
-    # receive = Receiving.objects.all()
-    
-    # ดึงข้อมูลรับเข้าสินค้าที่มีเดือนและปีที่ระบุสำหรับผู้ใช้งานปัจจุบัน และเรียงจากวันที่รับเข้าใหม่สุดไปเก่าสุด
-    receive = Receiving.objects.all().order_by('-date_received')
+    if year_param is None:
+        selected_year = now.year + 543
+    elif year_param == '':
+        selected_year = None
+    else:
+        try:
+            selected_year = int(year_param)
+        except ValueError:
+            selected_year = None
+
+    # ดึงข้อมูลรับเข้าสินค้าทั้งหมด และเรียงจากวันที่รับเข้าใหม่สุดไปเก่าสุด
+    receive = Receiving.objects.all().select_related(
+        'product', 'product__category', 'product__category__category'
+    ).order_by('-date_received')
 
     # การค้นหา
-    query = request.GET.get('q')
+    query = (request.GET.get('q') or '').strip()
     if query:
-        lookups = Q(product__product_name__icontains=query) | Q(product__product_id__icontains=query)
-        receive = receive.filter(lookups)
+        lookups = (
+            Q(product__product_name__icontains=query) |
+            Q(product__product_id__icontains=query) |
+            Q(product__category__category__name_cate__icontains=query) |
+            Q(note__icontains=query)
+        )
+        receive = receive.filter(lookups).distinct()
 
-    # กรองตามเดือนและปีที่ระบุเสมอ
-    receive = receive.filter(month=month, year=year_ad)
+    # กรองตามเดือนและปีเฉพาะเมื่อมีการเลือกไว้
+    if selected_month:
+        receive = receive.filter(month=selected_month)
+    if selected_year:
+        receive = receive.filter(year=selected_year - 543)
+
+    ref_month = selected_month or now.month
+    ref_year_ad = (selected_year - 543) if selected_year else now.year
 
     context = {
         'title': 'รับเข้าวัสดุ',
         'receive': receive,
         'pending_orders_count': count_pending_orders(),
-        'selected_month': month,
-        'selected_year': year_buddhist,
+        'selected_month': selected_month,
+        'selected_year': selected_year,
         'years': range(2023 + 543, datetime.now().year + 1 + 543),
         'months': [
             (1, 'มกราคม'), (2, 'กุมภาพันธ์'), (3, 'มีนาคม'), (4, 'เมษายน'),
             (5, 'พฤษภาคม'), (6, 'มิถุนายน'), (7, 'กรกฎาคม'), (8, 'สิงหาคม'),
             (9, 'กันยายน'), (10, 'ตุลาคม'), (11, 'พฤศจิกายน'), (12, 'ธันวาคม')],
-        'month_name': thai_month_name(month),
+        'month_name': thai_month_name(selected_month) if selected_month else 'ทั้งหมด',
     }
-    previous_month = month - 1 if month > 1 else 12
-    previous_year = year_ad if month > 1 else year_ad - 1
+    previous_month = ref_month - 1 if ref_month > 1 else 12
+    previous_year = ref_year_ad if ref_month > 1 else ref_year_ad - 1
     context['previous_month_name'] = thai_month_name(previous_month)
     context['previous_year_buddhist'] = convert_to_buddhist_era(previous_year)
 

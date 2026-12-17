@@ -392,6 +392,25 @@
                             <button class="btn btn-secondary w-100 mt-2 py-2 fw-bold" disabled title="รายการนี้ถูกปิดให้ยืม"><i class="bi bi-slash-circle me-1"></i> ปิดให้ยืม</button>
                             {% endif %}
                         {% endif %}
+
+                        <button type="button"
+                                class="btn btn-outline-primary w-100 mt-2 py-2 fw-semibold"
+                                data-bs-toggle="modal"
+                                data-bs-target="#assetDetailModal"
+                                data-name="{{ asset.item_name }}"
+                                data-code="{{ asset.asset_code|default:'-' }}"
+                                data-category="{{ asset.category|default:'-' }}"
+                                data-subcategory="{{ asset.subcategory|default:'-' }}"
+                                data-location="{{ asset.storage_location|default:'-' }}"
+                                data-brand="{{ asset.brand_model|default:'-' }}"
+                                data-unit="{{ asset.unit|default:'-' }}"
+                                data-damage-status="{{ asset.damage_status|default:'-' }}"
+                                data-borrowing="{% if asset.status_borrowing %}เปิดให้ยืม{% else %}ปิดให้ยืม{% endif %}"
+                                data-borrowing-active="{% if asset.status_borrowing %}true{% else %}false{% endif %}"
+                                data-notes="{{ asset.notes|default:'-' }}"
+                                data-image="{% if asset.asset_image %}{{ asset.asset_image.url }}{% endif %}">
+                            <i class="bi bi-eye me-1"></i> ดูรายละเอียด
+                        </button>
                         </div>
                     {% endwith %}
                 </div>
@@ -438,6 +457,73 @@
 </nav>
 {% endif %}
 
+
+<div class="modal fade" id="assetDetailModal" tabindex="-1" aria-labelledby="assetDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header text-white" style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);">
+                <h5 class="modal-title fw-bold" id="assetDetailModalLabel"><i class="bi bi-box-seam me-2"></i> รายละเอียดครุภัณฑ์</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-4 align-items-start">
+                    <div class="col-md-5 text-center">
+                        <img id="detailAssetImage" src="" alt="รูปภาพครุภัณฑ์" class="img-fluid rounded-3 shadow-sm d-none" style="max-height: 280px; width: 100%; object-fit: cover;">
+                        <div id="detailAssetNoImage" class="d-flex justify-content-center align-items-center bg-light rounded-3 border" style="height: 240px;">
+                            <div class="text-muted">
+                                <i class="bi bi-image" style="font-size: 3.5rem;"></i>
+                                <div class="small mt-1">ไม่มีรูปภาพ</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-7">
+                        <h4 class="fw-bold text-primary mb-1" id="detailAssetName">-</h4>
+                        <p class="text-muted small mb-3"><i class="bi bi-upc-scan me-1"></i> รหัสครุภัณฑ์: <span class="fw-semibold text-dark" id="detailAssetCode">-</span></p>
+                        <table class="table table-sm table-borderless mb-0">
+                            <tbody>
+                                <tr>
+                                    <th class="text-muted fw-semibold" style="width: 38%;">หมวดหมู่:</th>
+                                    <td id="detailAssetCategory">-</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted fw-semibold">หมวดหมู่ย่อย:</th>
+                                    <td id="detailAssetSubcategory">-</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted fw-semibold">ยี่ห้อ/รุ่น:</th>
+                                    <td id="detailAssetBrand">-</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted fw-semibold">หน่วยนับ:</th>
+                                    <td id="detailAssetUnit">-</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted fw-semibold">สถานที่เก็บ:</th>
+                                    <td id="detailAssetLocation">-</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted fw-semibold">สถานะการใช้งาน:</th>
+                                    <td><span class="badge bg-info-subtle text-info-emphasis border" id="detailAssetDamageStatus">-</span></td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted fw-semibold">สถานะการให้ยืม:</th>
+                                    <td><span class="badge" id="detailAssetBorrowing">-</span></td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted fw-semibold align-top">หมายเหตุ:</th>
+                                    <td id="detailAssetNotes" style="white-space: pre-line;">-</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top-0 bg-light">
+                <button type="button" class="btn btn-gradient-secondary px-4 py-2" data-bs-dismiss="modal">ปิด</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
@@ -611,6 +697,41 @@
             }
         });
     });
+
+    // Modal Asset Detail Logic
+    const assetDetailModal = document.getElementById('assetDetailModal');
+    if (assetDetailModal) {
+        assetDetailModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            document.getElementById('detailAssetName').textContent = button.getAttribute('data-name') || '-';
+            document.getElementById('detailAssetCode').textContent = button.getAttribute('data-code') || '-';
+            document.getElementById('detailAssetCategory').textContent = button.getAttribute('data-category') || '-';
+            document.getElementById('detailAssetSubcategory').textContent = button.getAttribute('data-subcategory') || '-';
+            document.getElementById('detailAssetBrand').textContent = button.getAttribute('data-brand') || '-';
+            document.getElementById('detailAssetUnit').textContent = button.getAttribute('data-unit') || '-';
+            document.getElementById('detailAssetLocation').textContent = button.getAttribute('data-location') || '-';
+            document.getElementById('detailAssetDamageStatus').textContent = button.getAttribute('data-damage-status') || '-';
+            document.getElementById('detailAssetNotes').textContent = button.getAttribute('data-notes') || '-';
+
+            const borrowingBadge = document.getElementById('detailAssetBorrowing');
+            const isBorrowingActive = button.getAttribute('data-borrowing-active') === 'true';
+            borrowingBadge.textContent = button.getAttribute('data-borrowing') || '-';
+            borrowingBadge.className = isBorrowingActive ? 'badge bg-success' : 'badge bg-secondary';
+
+            const imgEl = document.getElementById('detailAssetImage');
+            const noImgEl = document.getElementById('detailAssetNoImage');
+            const imgUrl = button.getAttribute('data-image');
+            if (imgUrl) {
+                imgEl.src = imgUrl;
+                imgEl.classList.remove('d-none');
+                noImgEl.classList.add('d-none');
+            } else {
+                imgEl.src = '';
+                imgEl.classList.add('d-none');
+                noImgEl.classList.remove('d-none');
+            }
+        });
+    }
 
     // Modal Delete Logic
     const deleteModal = document.getElementById('deleteModal');
