@@ -36,7 +36,7 @@
           <select name="product" class="form-select col-12 selectpicker" data-live-search="true" required id="id_product" data-style="btn-white border">
             <option disabled selected hidden value="">ค้นหาและเลือกวัสดุ..</option>
             {% for o in Product %}
-            <option value="{{ o.id }}">{{ o.product_id }}&nbsp; {{ o.product_name }}</option>
+            <option value="{{ o.id }}" data-unit="{{ o.unit|default:'' }}">{{ o.product_id }}&nbsp; {{ o.product_name }}</option>
             {% endfor %}
           </select>
         </div>
@@ -57,7 +57,7 @@
         </div>
 
         <div class="row g-3 mb-4">
-          <div class="col-sm-6">
+          <div class="col-sm-4">
             <label class="form-label fw-medium text-secondary small mb-1" for="quantity_received">จำนวนที่รับเข้า <span class="text-danger">*</span></label>
             <div class="input-group">
               <span class="input-group-text bg-light border-end-0"><i class="bi bi-plus-slash-minus text-muted"></i></span>
@@ -65,7 +65,15 @@
             </div>
           </div>
 
-          <div class="col-sm-6">
+          <div class="col-sm-4">
+            <label class="form-label fw-medium text-secondary small mb-1" for="id_unit">หน่วยนับ <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0"><i class="bi bi-tag text-muted"></i></span>
+              <input class="form-control form-control-lg fs-6 border-start-0 rounded-end-3" type="text" id="id_unit" name="unit" placeholder="เช่น ชิ้น, กล่อง, รีม" required>
+            </div>
+          </div>
+
+          <div class="col-sm-4">
             <label class="form-label fw-medium text-secondary small mb-1" for="unit_price">ราคาต่อหน่วย <span class="text-danger">*</span></label>
             <div class="input-group">
               <span class="input-group-text bg-light border-end-0">฿</span>
@@ -140,6 +148,14 @@
     var now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     document.getElementById('date_received').value = now.toISOString().slice(0,16);
+
+    // เติมหน่วยนับเดิมเป็นค่าแนะนำเมื่อเลือกวัสดุ (แก้ไขเปลี่ยนได้อิสระ)
+    $('#id_product').on('changed.bs.select change', function () {
+      var selectedUnit = $(this).find('option:selected').data('unit') || '';
+      if (selectedUnit && !$('#id_unit').val()) {
+        $('#id_unit').val(selectedUnit);
+      }
+    });
   });
 </script>
 

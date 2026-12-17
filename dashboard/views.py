@@ -2081,7 +2081,7 @@ def export_receive_to_excel(request):
             obj.quantityreceived,
             obj.quantity,
             float(obj.unitprice) if obj.unitprice else 0,
-            obj.product.unit,
+            obj.display_unit,
             obj.date_received.strftime('%d/%m/%Y %H:%M') if obj.date_received else '',
             obj.date_updated.strftime('%d/%m/%Y %H:%M'),
             obj.note or ''
@@ -2204,6 +2204,9 @@ def receive_product(request):
 
             # อัปเดตจำนวนทั้งหมดที่รับเข้า
             product = received_product.product
+            if received_product.unit:
+                product.unit = received_product.unit
+                product.save(update_fields=['unit'])
             total, created = Total_Quantity.objects.get_or_create(product=product)
             total.totalquantity += received_product.quantityreceived
             total.save()
@@ -2238,6 +2241,13 @@ def update_received_product(request, id):
         if form.is_valid():
             updated_received_product = form.save(commit=False)
             updated_received_product.save()
+
+            if updated_received_product.unit:
+                product = updated_received_product.product
+                latest_receive = Receiving.objects.filter(product=product).order_by('-date_received', '-id').first()
+                if not product.unit or (latest_receive and latest_receive.id == updated_received_product.id):
+                    product.unit = updated_received_product.unit
+                    product.save(update_fields=['unit'])
 
             # อัพเดทจำนวนสินค้าในสต็อก
             # product = updated_received_product.product

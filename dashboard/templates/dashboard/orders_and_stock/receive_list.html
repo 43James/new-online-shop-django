@@ -46,7 +46,7 @@
                     {% endif %}
 
                     <td class="text-primary fw-bold">{{ re.unitprice|floatformat:"-3"|intcomma }} บาท </td>
-                    <td>{{ re.product.unit }}</td>
+                    <td>{{ re.display_unit }}</td>
                     <td class="text-muted small">{{ re.date_received | date:"d M Y, H:i" }} น.</td>
                     {% if request.user.is_admin %}
                     <td class="text-muted small">{{ re.date_updated | date:"d M Y, H:i" }} น.</td>

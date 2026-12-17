@@ -40,7 +40,7 @@ class Product(models.Model):
     description = models.TextField(verbose_name='คำอธิบาย')
     quantityinstock = models.PositiveIntegerField(default=0, null=True, verbose_name='จำนวนที่มีในสต๊อก')
     # unitprice = models.PositiveIntegerField(default=0, null=True, verbose_name='ราคา/หน่วย')
-    unit = models.CharField(max_length=20, verbose_name='หน่วย')
+    unit = models.CharField(max_length=50, blank=True, null=True, default='', verbose_name='หน่วย')
     date_created = models.DateTimeField(auto_now_add=True, verbose_name='วันที่เพิ่มรายการ')
     date_updated = models.DateTimeField(auto_now=True, verbose_name='วันที่อัพเดตข้อมูล')
     is_active_selling = models.BooleanField(default=True, verbose_name="เปิดขายปกติ")
@@ -128,6 +128,7 @@ class Receiving(models.Model):
     file = models.FileField(upload_to='receives', null=True, blank=True, verbose_name='ไฟล์เอกสารแนบ')
     quantityreceived = models.PositiveIntegerField(null=True,  verbose_name='จำนวนที่รับเข้า')
     quantity = models.PositiveIntegerField(null=True, verbose_name='จำนวนคงเหลือ')
+    unit = models.CharField(max_length=50, blank=True, null=True, verbose_name='หน่วยนับ')
     
     # แก้ไข: เพิ่ม max_digits เป็น 20 เพื่อรองรับการคำนวณเลขเยอะๆ และทศนิยม 10 หลัก
     unitprice = models.DecimalField(
@@ -171,6 +172,11 @@ class Receiving(models.Model):
         return reverse('shop:product_detail', kwargs={'id': self.id})
 
     # --- ส่วนที่เพิ่มเพื่อจัดการทศนิยม (Properties) ---
+
+    @property
+    def display_unit(self):
+        """คืนค่าหน่วยนับของล็อตนี้ (หากเป็นข้อมูลเก่าที่ยังไม่มี ให้ใช้หน่วยของวัสดุเดิม)"""
+        return self.unit or (self.product.unit if self.product and self.product.unit else '')
 
     @property
     def clean_unitprice(self):

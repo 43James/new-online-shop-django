@@ -32,7 +32,7 @@ class AddProductForm(ModelForm):
 
     class Meta:
         model = Product
-        fields = ['category', 'image', 'product_id', 'product_name', 'unit', 'description']
+        fields = ['category', 'image', 'product_id', 'product_name', 'description']
 
     def __init__(self, *args, **kwargs):
         super(AddProductForm, self).__init__(*args, **kwargs)
@@ -57,7 +57,7 @@ class AddReceivingForm(ModelForm):
 
     class Meta:
         model = Receiving
-        fields = ['product', 'suppliers', 'file', 'date_received', 'quantityreceived', 'quantity', 'unitprice', 'note']
+        fields = ['product', 'suppliers', 'file', 'date_received', 'quantityreceived', 'quantity', 'unit', 'unitprice', 'note']
 
     def __init__(self, *args, **kwargs):
         super(AddReceivingForm, self).__init__(*args, **kwargs)
@@ -129,7 +129,7 @@ class AddSubcategoryForm(ModelForm):
 class EditProductForm(ModelForm):
     class Meta:
         model = Product
-        fields = ['category', 'image', 'product_id', 'product_name', 'quantityinstock', 'unit', 'description']
+        fields = ['category', 'image', 'product_id', 'product_name', 'quantityinstock', 'description']
 
     def __init__(self, *args, **kwargs):
         super(EditProductForm, self).__init__(*args, **kwargs)

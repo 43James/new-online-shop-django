@@ -40,12 +40,17 @@
     </div>
 
     <div class="row">
-      <div class="col-6">
+      <div class="col-4">
         <label class="mb-2" for="quantity_received">จำนวนที่รับเข้า </label>
         <input style="color: rgb(8, 0, 255);" class="form-control mb-3" type="number" id="quantity_received" min="0"
           value="{{form.instance.quantityreceived}}" name="quantityreceived" placeholder="จำนวนที่รับเข้า" required>
       </div>
-      <div class="col-6">
+      <div class="col-4">
+        <label class="mb-2" for="id_unit">หน่วยนับ</label>
+        <input style="color: rgb(8, 0, 255);" class="form-control mb-3" type="text" id="id_unit"
+          value="{{form.instance.display_unit}}" name="unit" placeholder="เช่น ชิ้น, กล่อง" required>
+      </div>
+      <div class="col-4">
         <label class="mb-2" for="unit_price">ราคา</label>
         <input style="color: rgb(8, 0, 255);" class="form-control mb-3" type="number" id="unit_price" min="0"
           step="0.01" value="{{form.instance.unitprice}}" name="unitprice" placeholder="ใส่ราคาต่อหน่วย" required>
